@@ -1,4 +1,4 @@
-// M1 browser tests: change request round trip, CMS edit + publish, blog post, on desktop and phone.
+// M1 browser tests: change request round trip on desktop and phone. (Client website editing was removed.)
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { makeClient, signIn, strongPassword, client } from '../api/helpers.mjs'
@@ -12,7 +12,6 @@ before(async () => {
   s.c = await makeClient(s.admin, { preset: 'tutor', name: 'QA E2E Tutor', siteUrl: 'https://e2e-tutor.example.com' })
   const { data: site } = await s.c.owner.from('sites').select('id, public_key').single()
   s.site = site
-  await s.admin.from('content_blocks').insert({ site_id: site.id, key: 'hero.title', label: 'Hero title', kind: 'text', max_length: 80 })
   // Give the owner a known password for the browser.
   await s.c.owner.auth.updateUser({ password: pw })
   s.ownerPw = pw
@@ -53,34 +52,3 @@ test('client files a change request (phone), admin quotes, client approves', asy
   await o.context().close()
 })
 
-test('client edits website text and publishes it', async () => {
-  const o = await page()
-  await login(o, s.c.email, s.ownerPw)
-  await o.goto(`${BASE}/portal/content/`)
-  const input = o.getByLabel('Hero title')
-  await input.fill('Maths that makes sense')
-  await o.getByRole('button', { name: 'Save draft' }).click()
-  await o.getByText('Draft saved').waitFor()
-  await o.getByRole('button', { name: /Publish 1 change/ }).click()
-  await o.getByText(/hasn’t connected automatic publishing|rebuilding/).waitFor()
-  const { data } = await client().rpc('site_content', { p_key: s.site.public_key })
-  assert.equal(data['hero.title'].text, 'Maths that makes sense')
-  await o.context().close()
-})
-
-test('client writes and publishes a blog post', async () => {
-  const o = await page()
-  await login(o, s.c.email, s.ownerPw)
-  await o.goto(`${BASE}/portal/blog/`)
-  await o.getByRole('link', { name: 'New post' }).click()
-  await o.getByLabel('Title', { exact: true }).fill('Five revision habits')
-  assert.equal(await o.getByLabel('Web address').inputValue(), 'five-revision-habits')
-  await o.getByLabel('Post', { exact: true }).fill('## One\n\nSleep **well**.')
-  await o.getByRole('tab', { name: 'Preview' }).click()
-  await o.locator('.p-prose strong', { hasText: 'well' }).waitFor()
-  await o.getByRole('button', { name: 'Publish' }).click()
-  await o.locator('.p-badge', { hasText: 'Published' }).waitFor()
-  const { data } = await client().rpc('site_posts', { p_key: s.site.public_key, p_slug: 'five-revision-habits' })
-  assert.equal(data[0].title, 'Five revision habits')
-  await o.context().close()
-})
