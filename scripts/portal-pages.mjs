@@ -19,9 +19,6 @@ export const ROUTES = [
   ['requests', 'Requests', 'Requests', 'Change requests'],
   ['requests/view', 'Requests', 'RequestView', 'Change request'],
   ['admin/requests', 'Requests', 'AdminRequests', 'Change requests'],
-  ['content', 'Content', 'Content', 'Website content'],
-  ['blog', 'Content', 'Blog', 'Blog'],
-  ['blog/edit', 'Content', 'BlogEdit', 'Edit post'],
   ['assistant', 'AI', 'Assistant', 'AI assistant'],
   ['admin/ai', 'AI', 'AdminAI', 'AI infrastructure'],
   ['admin/leads', 'Leads', 'LeadsHome', 'Lead Finder'],
@@ -43,6 +40,15 @@ export const ROUTES = [
   ['appointments', 'Restaurant', 'Appointments', 'Appointments'],
   ['store', 'Store', 'Store', 'Online store'],
   ['fulfilment', 'Store', 'Fulfilment', 'Printify'],
+  ['analytics', 'Growth', 'Analytics', 'Analytics'],
+  ['bookings', 'Growth', 'Bookings', 'Online booking'],
+  ['inbox', 'Growth', 'Inbox', 'Inbox'],
+  ['forms', 'Growth', 'Forms', 'Forms'],
+  ['reviews', 'Growth', 'Reviews', 'Reviews'],
+  ['reservations', 'Growth', 'Reservations', 'Reservations'],
+  ['events', 'Growth', 'Events', 'Events'],
+  ['loyalty', 'Growth', 'Loyalty', 'Loyalty'],
+  ['website', 'Growth', 'WebsiteKit', 'Website kit'],
 ]
 
 const root = new URL('..', import.meta.url).pathname

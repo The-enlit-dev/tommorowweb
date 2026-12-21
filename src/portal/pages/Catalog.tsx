@@ -3,6 +3,7 @@ import { useMemo, useState } from 'preact/hooks'
 import { slugify } from '../../lib/markdown'
 import { check, d, downloadCsv, dt, inr, mediaUrl, safeName, sb, upload } from '../lib'
 import { Badge, Empty, ErrorNote, Field, Modal, PageHead, Portal, Stat, useAction, useApp, useLoad, formData } from '../ui'
+import { CRM_MODULES } from '../nav'
 
 // ── Products ──────────────────────────────────────────────────────────────
 export function Products() {
@@ -236,33 +237,172 @@ function InventoryBody({ app }: { app: ReturnType<typeof useApp> }) {
 // ── Customers ─────────────────────────────────────────────────────────────
 export function Customers() {
   return (
-    <Portal title="Customers" need="business" module="orders" perm="customers.view">
-      {(app) => <CustomersBody bizId={app.bizId!} />}
+    <Portal title="Customers" need="business" perm="customers.view">
+      {(app) => (CRM_MODULES.some((m) => app.biz?.modules.includes(m)) || app.isAdmin ? <CustomersBody app={app} /> : <div class="p-notice" data-tone="warn">Customers appear once orders, bookings or forms are switched on.</div>)}
     </Portal>
   )
 }
 
-function CustomersBody({ bizId }: { bizId: string }) {
+const SOURCE_LABEL: Record<string, string> = { pos: 'Counter', online: 'Online store', booking: 'Booking', form: 'Form', reservation: 'Reservation', event: 'Event', review: 'Review', import: 'Imported', manual: 'Added by you' }
+
+function CustomersBody({ app }: { app: ReturnType<typeof useApp> }) {
+  const bizId = app.bizId!
   const [q, setQ] = useState('')
+  const [tag, setTag] = useState('')
+  const [open, setOpen] = useState<any>(null)
+  const [adding, setAdding] = useState(false)
+  const [importing, setImporting] = useState(false)
   const list = useLoad(async () => {
-    const cs = check(await sb().from('customers').select('*').eq('business_id', bizId).order('created_at', { ascending: false }).limit(2000)) as any[]
-    const os = check(await sb().from('orders').select('customer_id, total, created_at').eq('business_id', bizId).not('customer_id', 'is', null).in('payment_status', ['paid', 'partially_refunded']).limit(10000)) as any[]
-    return cs.map((c) => { const mine = os.filter((o) => o.customer_id === c.id); return { ...c, orders: mine.length, spent: mine.reduce((a, o) => a + Number(o.total), 0), last: mine.map((o) => o.created_at).sort().pop() } })
+    const cs = check(await sb().from('customers').select('*').eq('business_id', bizId).order('created_at', { ascending: false }).limit(5000)) as any[]
+    const os = app.biz?.modules.includes('orders') || app.isAdmin
+      ? (await sb().from('orders').select('customer_id, total, created_at').eq('business_id', bizId).not('customer_id', 'is', null).in('payment_status', ['paid', 'partially_refunded']).limit(20000)).data ?? []
+      : []
+    return cs.map((c) => { const mine = (os as any[]).filter((o) => o.customer_id === c.id); return { ...c, orders: mine.length, spent: mine.reduce((a, o) => a + Number(o.total), 0), last: [c.last_seen_at, ...mine.map((o) => o.created_at)].filter(Boolean).sort().pop() } })
   }, [bizId])
-  const rows = (list.data ?? []).filter((c) => !q || `${c.name} ${c.phone} ${c.email}`.toLowerCase().includes(q.toLowerCase()))
+  const tags = [...new Set((list.data ?? []).flatMap((c) => c.tags ?? []))].sort()
+  const rows = (list.data ?? []).filter((c) => (!q || `${c.name} ${c.phone} ${c.email} ${(c.tags ?? []).join(' ')}`.toLowerCase().includes(q.toLowerCase())) && (!tag || (c.tags ?? []).includes(tag)))
+  const loyalty = app.biz?.modules.includes('loyalty')
   return (
     <>
-      <PageHead title="Customers" sub="Saved from orders when a phone number is given.">
-        <button class="btn btn-ghost p-btn" disabled={!rows.length} onClick={() => downloadCsv('customers.csv', rows.map((c) => ({ name: c.name, phone: c.phone, email: c.email, orders: c.orders, spent: c.spent, last_order: c.last })))}>Export CSV</button>
+      <PageHead title="Customers" sub="Everyone who ordered, booked, wrote in or RSVPed — one timeline per person.">
+        <button class="btn btn-ghost p-btn" onClick={() => setImporting(true)}>Import CSV</button>
+        <button class="btn btn-ghost p-btn" disabled={!rows.length} onClick={() => downloadCsv('customers.csv', rows.map((c) => ({ name: c.name, phone: c.phone, email: c.email, tags: (c.tags ?? []).join('; '), source: c.source, points: c.points, orders: c.orders, spent: c.spent, last_seen: c.last, notes: c.notes })))}>Export CSV</button>
+        <button class="btn btn-ink p-btn" onClick={() => setAdding(true)}>Add customer</button>
       </PageHead>
-      <input class="p-input" placeholder="Search" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} style={{ maxWidth: '320px', marginBottom: '1rem' }} />
+      <div class="p-row" style={{ marginBottom: '1rem', flexWrap: 'wrap' }}>
+        <input class="p-input" type="search" placeholder="Search name, phone, email or tag" value={q} onInput={(e) => setQ((e.target as HTMLInputElement).value)} style={{ maxWidth: '320px' }} />
+        {tags.length > 0 && <select class="p-input" value={tag} onChange={(e) => setTag((e.target as HTMLSelectElement).value)} aria-label="Filter by tag" style={{ width: 'auto' }}><option value="">All tags</option>{tags.map((t) => <option key={t} value={t}>{t}</option>)}</select>}
+        <span class="p-spacer" /><span class="p-muted p-small">{rows.length} of {list.data?.length ?? 0}</span>
+      </div>
       {rows.length ? (
-        <div class="p-table-wrap"><table class="p-table">
-          <thead><tr><th>Customer</th><th>Phone</th><th class="num">Orders</th><th class="num">Spent</th><th>Last order</th></tr></thead>
-          <tbody>{rows.map((c) => <tr key={c.id}><td>{c.name ?? '—'}<div class="p-small p-muted">{c.email}</div></td><td>{c.phone}</td><td class="num">{c.orders}</td><td class="num">{inr(c.spent)}</td><td class="p-small">{c.last ? d(c.last) : '—'}</td></tr>)}</tbody>
+        <div class="p-table-wrap"><table class="p-table p-table-hover">
+          <thead><tr><th>Customer</th><th>Phone</th><th>Tags</th>{loyalty && <th class="num">Points</th>}<th class="num">Orders</th><th class="num">Spent</th><th>Last seen</th></tr></thead>
+          <tbody>{rows.map((c) => (
+            <tr key={c.id} tabIndex={0} onClick={() => setOpen(c)} onKeyDown={(e) => e.key === 'Enter' && setOpen(c)} style={{ cursor: 'pointer' }}>
+              <td><strong>{c.name ?? '—'}</strong><div class="p-small p-muted">{c.email}{c.source && <> · {SOURCE_LABEL[c.source] ?? c.source}</>}</div></td>
+              <td>{c.phone}</td>
+              <td>{(c.tags ?? []).map((t: string) => <Badge key={t}>{t}</Badge>)}</td>
+              {loyalty && <td class="num">{c.points || '—'}</td>}
+              <td class="num">{c.orders || '—'}</td><td class="num">{c.spent ? inr(c.spent) : '—'}</td><td class="p-small">{c.last ? d(c.last) : '—'}</td>
+            </tr>
+          ))}</tbody>
         </table></div>
-      ) : !list.loading && <Empty>No customers yet.</Empty>}
+      ) : !list.loading && <Empty>{list.data?.length ? 'No customers match.' : 'No customers yet. They appear automatically from orders, bookings, forms and RSVPs.'}</Empty>}
+      {open && <CustomerCard app={app} customer={open} onClose={() => setOpen(null)} onChanged={list.reload} />}
+      {adding && <CustomerForm bizId={bizId} onClose={() => setAdding(false)} onSaved={async () => { setAdding(false); await list.reload() }} />}
+      {importing && <CustomerImport bizId={bizId} onClose={() => setImporting(false)} onDone={async () => { setImporting(false); await list.reload() }} />}
     </>
+  )
+}
+
+const KIND_ICON: Record<string, string> = { order: '🧾', booking: '📅', form: '✉️', reservation: '🍽️', event: '🎟️', points: '⭐' }
+function CustomerCard({ app, customer, onClose, onChanged }: { app: ReturnType<typeof useApp>; customer: any; onClose: () => void; onChanged: () => void }) {
+  const { busy, run } = useAction()
+  const [code, setCode] = useState<any>(null)
+  const tl = useLoad(async () => check(await sb().rpc('customer_timeline', { p_customer: customer.id })) as any, [customer.id])
+  const c = tl.data?.customer ?? customer
+  const canRedeem = app.biz?.modules.includes('loyalty') && (app.isAdmin || app.biz?.role === 'owner' || app.biz?.permissions.includes('pos.sell'))
+  return (
+    <Modal title={c.name ?? c.phone ?? 'Customer'} onClose={onClose}>
+      <div class="p-row" style={{ flexWrap: 'wrap', marginBottom: '1rem' }}>
+        {c.phone && <a class="btn btn-ghost p-btn" href={`tel:${c.phone}`}>Call</a>}
+        {c.phone && <a class="btn btn-ghost p-btn" href={`https://wa.me/${String(c.phone).replace(/\D/g, '')}`} target="_blank" rel="noopener">WhatsApp</a>}
+        {c.email && <a class="btn btn-ghost p-btn" href={`mailto:${c.email}`}>Email</a>}
+        {app.biz?.modules.includes('loyalty') && <span class="p-badge" data-tone="ok">⭐ {c.points} points</span>}
+      </div>
+      <form class="p-form" onSubmit={(e) => {
+        const f = formData(e)
+        run(async () => { check(await sb().from('customers').update({ name: f.name.trim() || null, email: f.email.trim() || null, notes: f.notes.trim() || null, tags: f.tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean).slice(0, 12) }).eq('id', c.id)); onChanged() }, 'Saved')
+      }}>
+        <div class="p-grid-2">
+          <Field label="Name"><input name="name" defaultValue={c.name ?? ''} maxLength={120} /></Field>
+          <Field label="Email"><input name="email" type="email" defaultValue={c.email ?? ''} maxLength={200} /></Field>
+        </div>
+        <Field label="Tags" hint="Comma separated, e.g. vip, regular, wholesale"><input name="tags" defaultValue={(c.tags ?? []).join(', ')} /></Field>
+        <Field label="Private notes"><textarea name="notes" rows={2} maxLength={2000} defaultValue={c.notes ?? ''} /></Field>
+        <div><button class="btn btn-ink p-btn" disabled={busy}>Save</button></div>
+      </form>
+      {canRedeem && c.points > 0 && (
+        <form class="p-row" style={{ margin: '1rem 0', flexWrap: 'wrap' }} onSubmit={(e) => {
+          const f = formData(e)
+          run(async () => { const r = check(await sb().rpc('redeem_points', { p_customer: c.id, p_points: Number(f.points) })); setCode(r); tl.reload(); onChanged() })
+        }}>
+          <input class="p-input" name="points" type="number" min={1} max={c.points} defaultValue={c.points} aria-label="Points to redeem" style={{ width: '8rem' }} />
+          <button class="btn btn-ghost p-btn" disabled={busy}>Redeem points</button>
+        </form>
+      )}
+      {code && <div class="p-notice" data-tone="ok" role="status">Discount code <code>{code.code}</code> worth {inr(code.value)} — enter it at the till. {code.points_left} points left.</div>}
+      <h3 style={{ marginTop: '1.25rem' }}>Timeline</h3>
+      <ErrorNote error={tl.error} />
+      {tl.data?.items?.length ? (
+        <ol class="p-timeline">
+          {tl.data.items.map((it: any) => (
+            <li key={it.kind + it.id}><span aria-hidden="true">{KIND_ICON[it.kind] ?? '•'}</span><div><strong>{it.title}</strong> <span class="p-muted p-small">· {String(it.detail).replace('_', ' ')}{it.amount != null && ` · ${inr(it.amount)}`}</span><div class="p-small p-muted">{dt(it.at)}</div></div></li>
+          ))}
+        </ol>
+      ) : !tl.loading && <p class="p-muted">No activity yet.</p>}
+    </Modal>
+  )
+}
+
+function CustomerForm({ bizId, onClose, onSaved }: { bizId: string; onClose: () => void; onSaved: () => void }) {
+  const { busy, run } = useAction()
+  return (
+    <Modal title="Add customer" onClose={onClose}>
+      <form class="p-form" onSubmit={(e) => {
+        const f = formData(e)
+        const digits = f.phone.replace(/\D/g, '')
+        const phone = digits.length === 10 ? `+91${digits}` : digits ? `+${digits}` : null
+        run(async () => { check(await sb().from('customers').insert({ business_id: bizId, name: f.name.trim(), phone, email: f.email.trim() || null, tags: f.tags.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean), source: 'manual' })); onSaved() }, 'Customer added')
+      }}>
+        <Field label="Name"><input name="name" required maxLength={120} /></Field>
+        <div class="p-grid-2">
+          <Field label="Phone"><input name="phone" type="tel" /></Field>
+          <Field label="Email"><input name="email" type="email" /></Field>
+        </div>
+        <Field label="Tags" hint="Comma separated"><input name="tags" /></Field>
+        <div><button class="btn btn-ink p-btn" disabled={busy}>Add</button></div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Import customers from another CRM or a spreadsheet (name, phone, email, tags columns). */
+function CustomerImport({ bizId, onClose, onDone }: { bizId: string; onClose: () => void; onDone: () => void }) {
+  const { busy, run } = useAction()
+  const [rows, setRows] = useState<any[]>([])
+  const [err, setErr] = useState('')
+  const read = async (file: File) => {
+    const text = await file.text()
+    const lines = text.replace(/^\ufeff/, '').split(/\r?\n/).filter((l) => l.trim())
+    const split = (l: string) => { const out: string[] = []; let cur = '', qd = false; for (let i = 0; i < l.length; i++) { const ch = l[i]; if (qd) { if (ch === '"' && l[i + 1] === '"') { cur += '"'; i++ } else if (ch === '"') qd = false; else cur += ch } else if (ch === '"') qd = true; else if (ch === ',') { out.push(cur); cur = '' } else cur += ch } out.push(cur); return out.map((x) => x.trim()) }
+    const head = split(lines[0] ?? '').map((h) => h.toLowerCase())
+    const col = (re: RegExp) => head.findIndex((h) => re.test(h))
+    const ci = { name: col(/name/), phone: col(/phone|mobile|whatsapp/), email: col(/mail/), tags: col(/tag|label|group/) }
+    if (ci.name < 0 && ci.phone < 0) { setErr('Need at least a "name" or "phone" column.'); return }
+    setErr('')
+    setRows(lines.slice(1, 2001).map(split).map((c) => {
+      const digits = (c[ci.phone] ?? '').replace(/\D/g, '')
+      return { name: c[ci.name] || null, phone: digits.length === 10 ? `+91${digits}` : digits.length >= 11 && digits.length <= 15 ? `+${digits}` : null, email: c[ci.email] || null, tags: (c[ci.tags] ?? '').split(/[;|]/).map((t) => t.trim().toLowerCase()).filter(Boolean) }
+    }).filter((r) => r.name || r.phone))
+  }
+  return (
+    <Modal title="Import customers" onClose={onClose}>
+      <p class="p-small p-muted">A CSV exported from another CRM, Google Contacts or a spreadsheet. Columns are matched by name: <code>name</code>, <code>phone</code>, <code>email</code>, <code>tags</code> (tags separated by ; ). Customers with a phone number already saved are skipped.</p>
+      <input type="file" accept=".csv,text/csv" onChange={(e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) read(f) }} />
+      <ErrorNote error={err} />
+      {rows.length > 0 && (
+        <>
+          <p>{rows.length} customers ready · {rows.filter((r) => r.phone).length} with a phone number.</p>
+          <button class="btn btn-ink p-btn" disabled={busy} onClick={() => run(async () => {
+            const withPhone = rows.filter((r) => r.phone), noPhone = rows.filter((r) => !r.phone)
+            for (let i = 0; i < withPhone.length; i += 500) check(await sb().from('customers').upsert(withPhone.slice(i, i + 500).map((r) => ({ ...r, business_id: bizId, source: 'import' })), { onConflict: 'business_id,phone', ignoreDuplicates: true }))
+            for (let i = 0; i < noPhone.length; i += 500) check(await sb().from('customers').insert(noPhone.slice(i, i + 500).map((r) => ({ ...r, business_id: bizId, source: 'import' }))))
+            onDone()
+          }, `Imported ${rows.length} customers`)}>Import</button>
+        </>
+      )}
+    </Modal>
   )
 }
 

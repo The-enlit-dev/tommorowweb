@@ -2,7 +2,7 @@
 import { createContext, type ComponentChildren } from 'preact'
 import { useCallback, useContext, useEffect, useState } from 'preact/hooks'
 import { logoPaths } from '../components/logo-paths'
-import { adminNav, businessNav, type NavItem } from './nav'
+import { adminNav, businessNav, navVisible, type NavItem } from './nav'
 import {
   currentBusinessId, loadContext, membership, setCurrentBusiness, sb, type Ctx, type Membership,
 } from './lib'
@@ -112,13 +112,7 @@ function Sidebar({ app, onBiz, onClose }: { app: App; onBiz: (id: string) => voi
   const link = (n: NavItem) => (
     <a href={n.href} aria-current={here === n.href || (n.href !== '/portal/admin/' && here.startsWith(n.href)) ? 'page' : undefined}>{n.label}</a>
   )
-  const visible = (n: NavItem) => {
-    if (!biz) return false
-    if (n.ownerOnly) return biz.role === 'owner'
-    if (n.module && !biz.modules.includes(n.module)) return false
-    if (n.perm && !(biz.role === 'owner' || biz.permissions.includes(n.perm))) return false
-    return true
-  }
+  const groups = biz ? [...new Set(businessNav.filter((n) => navVisible(biz, n)).map((n) => n.group ?? ''))] : []
   return (
     <aside class="p-side" aria-label="Portal navigation">
       <a class="p-brand" href="/portal/" onClick={onClose}>
@@ -136,12 +130,12 @@ function Sidebar({ app, onBiz, onClose }: { app: App; onBiz: (id: string) => voi
       )}
       <nav class="p-nav">
         <a href="/portal/" aria-current={here === '/portal/' ? 'page' : undefined}>Dashboard</a>
-        {biz && (
-          <>
-            <h3>{biz.business_name}</h3>
-            {businessNav.filter(visible).map(link)}
-          </>
-        )}
+        {biz && groups.map((g) => (
+          <div class="p-nav-group" key={g}>
+            <h3>{g}</h3>
+            {businessNav.filter((n) => (n.group ?? '') === g && navVisible(biz, n)).map(link)}
+          </div>
+        ))}
         {isAdmin && (
           <>
             <h3>Tomorrow Web</h3>

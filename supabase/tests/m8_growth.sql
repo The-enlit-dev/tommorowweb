@@ -130,6 +130,19 @@ from public.appointments where business_id = pg_temp.id('bizA');
 insert into t_results (check_name, ok, detail)
 select 'customer created from the booking', count(*) = 1 and bool_and(phone = '+919800012345' and source = 'booking'), count(*)::text from public.customers where business_id = pg_temp.id('bizA');
 
+-- Service businesses without the orders module manage services (only services).
+reset role;
+insert into public.business_modules (business_id, module_key) select pg_temp.id('bizB'), 'appointments';
+update public.business_modules set enabled = false where business_id = pg_temp.id('bizB') and module_key = 'orders';
+select pg_temp.act_as('ownerB');
+insert into t_results (check_name, ok) values
+  ('appointment-only business can add a service', not pg_temp.fails(format($$insert into public.products (business_id, name, kind, duration_min) values (%L, 'Facial', 'service', 45)$$, pg_temp.id('bizB')))),
+  ('…but not a physical product', pg_temp.fails(format($$insert into public.products (business_id, name, kind) values (%L, 'Shampoo', 'good')$$, pg_temp.id('bizB'))));
+insert into t_results (check_name, ok) values ('…and can price it', not pg_temp.fails(format($$insert into public.product_variants (business_id, product_id, name, price) select %L, id, 'Standard', 900 from public.products where name = 'Facial'$$, pg_temp.id('bizB'))));
+insert into t_results (check_name, ok) select 'other businesses’ services stay hidden', count(*) = 0 from public.products where business_id = pg_temp.id('bizA');
+reset role;
+update public.business_modules set enabled = true where business_id = pg_temp.id('bizB') and module_key = 'orders';
+
 -- ── Forms & inbox ───────────────────────────────────────────────────────────
 select pg_temp.act_as('ownerA');
 insert into public.forms (business_id, name, slug, fields) values (pg_temp.id('bizA'), 'Enquiry', 'enquiry', '[

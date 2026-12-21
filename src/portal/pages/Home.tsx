@@ -1,7 +1,8 @@
 // Dashboard, account, team and business settings.
 import { useState } from 'preact/hooks'
-import { businessNav } from '../nav'
-import { callFn, check, d, sb } from '../lib'
+import { businessNav, navVisible } from '../nav'
+import { BarChart } from '../charts'
+import { callFn, check, d, inr, sb } from '../lib'
 import { Badge, Empty, ErrorNote, Field, Modal, OneTimeSecret, PageHead, Portal, useAction, useApp, useLoad, formData } from '../ui'
 import { CommerceSettings } from './Catalog'
 
@@ -11,38 +12,74 @@ export function Dashboard() {
       {(app) => {
         const { ctx, biz, isAdmin } = app
         const name = ctx.profile.full_name?.split(' ')[0] || 'there'
-        const items = biz
-          ? businessNav.filter((n) => {
-              if (n.ownerOnly) return biz.role === 'owner'
-              if (n.module && !biz.modules.includes(n.module)) return false
-              if (n.perm && !(biz.role === 'owner' || biz.permissions.includes(n.perm))) return false
-              return true
-            })
-          : []
+        const hour = new Date().getHours()
+        const hello = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening'
         return (
           <>
-            <PageHead title={`Hello, ${name}`} sub={biz ? `You’re working in ${biz.business_name}.` : isAdmin ? 'Tomorrow Web administrator' : ''} />
+            <PageHead title={`${hello}, ${name}`} sub={biz ? `Here’s ${biz.business_name} today.` : isAdmin ? 'Tomorrow Web administrator' : ''} />
             {isAdmin && (
               <div class="p-notice" style={{ marginBottom: '1rem' }}>
                 <span>Administrator tools are in the menu under “Tomorrow Web”. <a href="/portal/admin/">Open the admin overview →</a></span>
               </div>
             )}
-            {biz ? (
-              <div class="p-grid">
-                {items.map((n) => (
-                  <a class="p-card" href={n.href} key={n.href} style={{ textDecoration: 'none' }}>
-                    <h3>{n.label}</h3>
-                    <span class="p-muted p-small">Open →</span>
-                  </a>
-                ))}
-              </div>
-            ) : (
-              !isAdmin && <Empty>Your account isn’t linked to a business yet. Tomorrow Web will set this up for you.</Empty>
-            )}
+            {biz ? <BusinessToday app={app} /> : !isAdmin && <Empty>Your account isn’t linked to a business yet. Tomorrow Web will set this up for you.</Empty>}
           </>
         )
       }}
     </Portal>
+  )
+}
+
+function BusinessToday({ app }: { app: ReturnType<typeof useApp> }) {
+  const biz = app.biz!
+  const s = useLoad(async () => {
+    const r = await sb().rpc('owner_dashboard', { p_business: biz.business_id })
+    return r.error ? null : (r.data as any)
+  }, [biz.business_id])
+  const x = s.data ?? {}
+  const tiles: { n: any; label: string; href: string; tone?: string }[] = []
+  if (x.sales_today) tiles.push({ n: inr(x.sales_today.revenue), label: `Sales today · ${x.sales_today.orders} order${x.sales_today.orders === 1 ? '' : 's'}`, href: '/portal/reports/' })
+  if (x.orders_open != null) tiles.push({ n: x.orders_open, label: 'Open orders', href: '/portal/orders/', tone: x.orders_open ? 'warn' : undefined })
+  if (x.bookings_requested != null) tiles.push({ n: x.bookings_requested, label: 'Booking requests', href: '/portal/bookings/', tone: x.bookings_requested ? 'warn' : undefined })
+  if (x.bookings_today != null) tiles.push({ n: x.bookings_today, label: 'Appointments today', href: '/portal/appointments/' })
+  if (x.reservations_requested != null) tiles.push({ n: x.reservations_requested, label: 'Table requests', href: '/portal/reservations/', tone: x.reservations_requested ? 'warn' : undefined })
+  if (x.inbox_new != null) tiles.push({ n: x.inbox_new, label: 'New messages', href: '/portal/inbox/', tone: x.inbox_new ? 'warn' : undefined })
+  if (x.reviews_pending != null) tiles.push({ n: x.rating?.average ? `${x.rating.average}★` : x.reviews_pending, label: x.rating?.average ? `Rating · ${x.reviews_pending} to approve` : 'Reviews to approve', href: '/portal/reviews/', tone: x.reviews_pending ? 'warn' : undefined })
+  if (x.events_upcoming != null) tiles.push({ n: x.events_upcoming, label: 'Upcoming events', href: '/portal/events/' })
+  if (x.visits_7d) tiles.push({ n: x.visits_7d.visitors.toLocaleString('en-IN'), label: 'Website visitors (7 days)', href: '/portal/analytics/' })
+  const groups = [...new Set(businessNav.filter((n) => navVisible(biz, n)).map((n) => n.group ?? ''))]
+  return (
+    <>
+      {tiles.length > 0 && (
+        <div class="p-grid p-stats">
+          {tiles.map((t) => (
+            <a class="p-card p-stat p-stat-link" href={t.href} key={t.href + t.label} data-tone={t.tone}>
+              <span class="p-stat-n">{t.n}</span>
+              <span class="p-stat-l">{t.label}</span>
+            </a>
+          ))}
+        </div>
+      )}
+      {x.sales_7d && (
+        <div class="p-card">
+          <h2>Sales, last 7 days</h2>
+          <BarChart data={x.sales_7d.map((p: any) => ({ label: new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric' }).format(new Date(p.day)), value: Number(p.revenue) }))} label="Paid sales per day, last 7 days" name="Sales" format={(n) => inr(n)} height={140} />
+        </div>
+      )}
+      {groups.map((g) => (
+        <section key={g} class="p-quick">
+          <h2 class="p-quick-title">{g}</h2>
+          <div class="p-grid">
+            {businessNav.filter((n) => (n.group ?? '') === g && navVisible(biz, n)).map((n) => (
+              <a class="p-card p-tile" href={n.href} key={n.href}>
+                <span>{n.label}</span>
+                <span aria-hidden="true">→</span>
+              </a>
+            ))}
+          </div>
+        </section>
+      ))}
+    </>
   )
 }
 

@@ -19,12 +19,25 @@ export interface FeatureGroup {
 export const featureGroups: FeatureGroup[] = [
   {
     title: 'Your website, after launch',
-    intro: 'Every client gets a private, secure login to look after their site with us.',
+    intro: 'A private dashboard for the business owner. We handle the website itself; you see how it’s doing.',
     items: [
-      { name: 'Client login', description: 'Your own account (and accounts for your staff), created by us. No public sign-up.', status: 'available' },
-      { name: 'Change requests', description: 'Ask for changes, see the price, approve it, track progress and chat with us — with file attachments.', status: 'available' },
-      { name: 'Edit your own content', description: 'Update marked text, images and buttons on your site, preview, then publish.', status: 'available' },
-      { name: 'Blog', description: 'Write and publish posts with images, tags and search settings.', status: 'available' },
+      { name: 'Owner dashboard', description: 'Today’s sales, open orders, new enquiries, bookings and reviews at a glance.', status: 'available' },
+      { name: 'Visitor analytics', description: 'Visits, top pages and where people came from. Cookie-free, so no consent banner, and only the owner sees it.', status: 'available' },
+      { name: 'Staff accounts', description: 'Create logins for your team and choose exactly what each person can see and do.', status: 'available' },
+      { name: 'Change requests', description: 'Ask us for a change, see the price, approve it and track progress.', status: 'available' },
+    ],
+  },
+  {
+    title: 'Bring customers in',
+    intro: 'Drop-in widgets for the website, all managed from the same dashboard. No monthly fees.',
+    items: [
+      { name: 'Online booking', description: 'Customers pick a service and a free time slot; you confirm with one tap.', status: 'available' },
+      { name: 'Forms & inbox', description: 'Enquiry, admission or catering forms with spam protection and a shared inbox.', status: 'available' },
+      { name: 'Reviews', description: 'Collect reviews on your site, approve the ones to show and reply publicly.', status: 'available' },
+      { name: 'Table reservations', description: 'Guests request a table by time and party size; seats are never overbooked.', status: 'available' },
+      { name: 'Events & RSVP', description: 'Publish events, take RSVPs with a capacity limit and check guests in by code.', status: 'available' },
+      { name: 'Loyalty points', description: 'Customers earn points on every paid order and redeem them as a discount.', status: 'available' },
+      { name: 'Customer CRM', description: 'Every order, booking, form and RSVP lands on one customer timeline, with tags and CSV import.', status: 'available' },
     ],
   },
   {
@@ -42,7 +55,6 @@ export const featureGroups: FeatureGroup[] = [
       { name: 'Point of sale', description: 'Fast counter sales with cash and UPI QR, receipts and GST-aware invoices.', status: 'available' },
       { name: 'Orders board', description: 'New orders appear live for your staff, who accept, prepare and complete them.', status: 'available' },
       { name: 'Inventory', description: 'Stock levels that update with every sale, with low-stock alerts.', status: 'available' },
-      { name: 'Staff accounts', description: 'Each employee signs in with their own email and only sees what you allow.', status: 'available' },
       { name: 'Restaurant tools', description: 'Tables, takeaway, menu management and a live kitchen display.', status: 'available' },
       { name: 'Appointments', description: 'Services, bookings and staff assignments for salons, studios and academies, managed by you and your staff.', status: 'available' },
     ],

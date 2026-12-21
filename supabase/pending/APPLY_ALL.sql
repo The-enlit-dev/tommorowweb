@@ -107,6 +107,20 @@ end;
 $$;
 
 -- ── CRM additions ───────────────────────────────────────────────────────────
+-- The customer list (CRM) belongs to any business that collects customers: orders, bookings,
+-- forms, reservations or events — not only shops with the orders module.
+create or replace function private.can_crm(biz uuid, perm text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select private.is_admin() or (private.has_perm(biz, perm) and exists (
+    select 1 from public.business_modules bm where bm.business_id = biz and bm.enabled
+      and bm.module_key in ('orders', 'appointments', 'booking_requests', 'enquiries', 'reservations', 'events', 'loyalty')));
+$$;
+drop policy customers_select on public.customers;
+drop policy customers_write on public.customers;
+drop policy customers_insert on public.customers;
+create policy customers_select on public.customers for select to authenticated using ((select private.can_crm(business_id, 'customers.view')));
+create policy customers_write on public.customers for update to authenticated using ((select private.can_crm(business_id, 'customers.view'))) with check ((select private.can_crm(business_id, 'customers.view')));
+create policy customers_insert on public.customers for insert to authenticated with check ((select private.can_crm(business_id, 'customers.view')));
 alter table public.customers
   add column tags text[] not null default '{}',
   add column source text check (source in ('pos', 'online', 'booking', 'form', 'reservation', 'event', 'review', 'import', 'manual')),
@@ -660,7 +674,7 @@ returns jsonb language plpgsql stable security definer set search_path = '' as $
 declare c public.customers;
 begin
   select * into c from public.customers where id = p_customer;
-  if c.id is null or not private.can_orders(c.business_id, 'customers.view') then raise exception 'Customer not found' using errcode = '42501'; end if;
+  if c.id is null or not private.can_crm(c.business_id, 'customers.view') then raise exception 'Customer not found' using errcode = '42501'; end if;
   return jsonb_build_object('customer', to_jsonb(c), 'items', coalesce((select jsonb_agg(t.x order by t.x ->> 'at' desc) from (select u.x from (
       select jsonb_build_object('kind', 'order', 'at', o.created_at, 'title', 'Order #' || o.number, 'detail', o.status, 'amount', o.total, 'id', o.id) x
         from public.orders o where o.business_id = c.business_id and (o.customer_id = c.id or (c.phone is not null and o.customer_phone = c.phone))
@@ -813,7 +827,23 @@ create policy loyalty_settings_write on public.loyalty_settings for all to authe
   using ((select private.module_on(business_id, 'loyalty')) and (select private.has_perm(business_id, 'settings.manage')))
   with check ((select private.module_on(business_id, 'loyalty')) and (select private.has_perm(business_id, 'settings.manage')));
 alter table public.loyalty_ledger enable row level security;
-create policy loyalty_ledger_select on public.loyalty_ledger for select to authenticated using ((select private.can_orders(business_id, 'customers.view')));
+create policy loyalty_ledger_select on public.loyalty_ledger for select to authenticated using ((select private.can_crm(business_id, 'customers.view')));
+
+-- Service businesses (salons, tutors) without the orders module still need to manage the services
+-- customers book. These extra policies cover service-type products only.
+create policy products_services_select on public.products for select to authenticated
+  using (kind = 'service' and (select private.module_on(business_id, 'appointments')) and (select private.is_member(business_id)));
+create policy products_services_write on public.products for all to authenticated
+  using (kind = 'service' and (select private.module_on(business_id, 'appointments')) and (select private.has_perm(business_id, 'products.manage')))
+  with check (kind = 'service' and (select private.module_on(business_id, 'appointments')) and (select private.has_perm(business_id, 'products.manage')));
+create policy variants_services_select on public.product_variants for select to authenticated
+  using ((select private.module_on(business_id, 'appointments')) and (select private.is_member(business_id))
+    and exists (select 1 from public.products p where p.id = product_id and p.kind = 'service'));
+create policy variants_services_write on public.product_variants for all to authenticated
+  using ((select private.module_on(business_id, 'appointments')) and (select private.has_perm(business_id, 'products.manage'))
+    and exists (select 1 from public.products p where p.id = product_id and p.kind = 'service'))
+  with check (exists (select 1 from public.products p where p.id = product_id and p.kind = 'service'
+    and private.module_on(p.business_id, 'appointments') and private.has_perm(p.business_id, 'products.manage')));
 
 alter publication supabase_realtime add table public.reservations, public.form_submissions;
 

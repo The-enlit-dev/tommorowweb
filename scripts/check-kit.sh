@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 K="$(mktemp -d)"
 trap 'rm -rf "$K"' EXIT
 mkdir -p "$K/src/lib" "$K/src/pages/shop"
-cp "$ROOT/kit/store/commerce.ts" "$ROOT/kit/cms.ts" "$K/src/lib/"
+cp "$ROOT/kit/store/commerce.ts" "$K/src/lib/"
 cp "$ROOT/kit/store/pages/cart.astro" "$K/src/pages/"
 cp "$ROOT"/kit/store/pages/shop/*.astro "$K/src/pages/shop/"
 ln -s "$ROOT/node_modules" "$K/node_modules"
