@@ -29,11 +29,11 @@ const wa = whatsappLink()
     </nav>
 
     <div class="header-ctas">
-      <a href="/book/" class="btn btn-ghost btn-sm header-book" aria-current={isActive('/book/') ? 'page' : undefined}>
-        Book a call
+      <a href="/contact/" class="btn btn-ghost btn-sm header-book" aria-current={isActive('/contact/') ? 'page' : undefined}>
+        Say hello
       </a>
-      <a href="/contact/" class="btn btn-ink btn-sm" aria-current={isActive('/contact/') ? 'page' : undefined}>
-        Start a project <Icon name="arrow-up-right" size={16} />
+      <a href="/demo/" class="btn btn-ink btn-sm" aria-current={isActive('/demo/') ? 'page' : undefined}>
+        Free demo <Icon name="arrow-up-right" size={16} />
       </a>
     </div>
 
@@ -59,10 +59,10 @@ const wa = whatsappLink()
       }
     </ol>
     <div class="mobile-menu-foot">
-      <a href="/contact/" class="btn btn-sun">
-        Start a project <Icon name="arrow-right" size={18} />
+      <a href="/demo/" class="btn btn-sun">
+        Get a free demo website <Icon name="arrow-right" size={18} />
       </a>
-      <a href="/book/" class="btn btn-ghost-light">Book a 20-min call</a>
+      <a href="/contact/" class="btn btn-ghost-light">Say hello</a>
       {
         wa && (
           <a href={wa} class="btn btn-ghost-light" target="_blank" rel="noopener noreferrer">

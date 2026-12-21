@@ -69,11 +69,20 @@ function initForm(form: HTMLFormElement) {
   buildDayChips(form)
 
   // Pre-select the website type from ?type=restaurant etc. (links on /services/).
-  const type = new URLSearchParams(location.search).get('type')
+  const params = new URLSearchParams(location.search)
+  const type = params.get('type')
   if (type) {
     const radio = form.querySelector<HTMLInputElement>(`input[name="website-type"][data-slug="${CSS.escape(type)}"]`)
     if (radio) radio.checked = true
   }
+  // From the free demo generator: ?want=demo&message=… pre-fills the request.
+  if (params.get('want') === 'demo') {
+    const first = form.querySelector<HTMLInputElement>('input[name="budget"]')
+    if (first) first.checked = true
+  }
+  const msg = params.get('message')
+  const area = form.querySelector<HTMLTextAreaElement>('textarea[name="message"]')
+  if (msg && area && !area.value) area.value = msg.slice(0, 2000)
 
   const fields = () => Array.from(form.querySelectorAll<Field>('input:not([type=hidden]), textarea'))
 

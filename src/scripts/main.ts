@@ -6,7 +6,7 @@
 import Lenis from 'lenis'
 import { initCompare } from './compare'
 import { initForms } from './forms'
-import { initDotField, initMagnetic, initScramble, initSpotlight } from './motion'
+import { initDotField, initMagnetic, initScramble, initSpotlight, initTilt } from './motion'
 import { initWorkFilter } from './filter'
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -103,6 +103,29 @@ function initScrollFx() {
       scrollFx.push(() => el.style.setProperty('--p', progress(el, 0.7, 0.5).toFixed(4)))
     })
 
+    // 3D entrance: elements tip up from below as they scroll in (--p 0 → 1).
+    document.querySelectorAll<HTMLElement>('[data-scroll3d]').forEach((el) => {
+      scrollFx.push(() => {
+        const r = el.getBoundingClientRect()
+        const vh = window.innerHeight
+        el.style.setProperty('--p', Math.min(1, Math.max(0, (vh - r.top) / (vh * 0.65))).toFixed(4))
+      })
+    })
+
+    // Sticky 3D scenes: progress through a tall section drives the scene (--s 0 → 1).
+    document.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => {
+      const steps = Array.from(el.querySelectorAll<HTMLElement>('[data-scene-step]'))
+      scrollFx.push(() => {
+        const r = el.getBoundingClientRect()
+        const travel = r.height - window.innerHeight
+        const s = travel > 0 ? Math.min(1, Math.max(0, -r.top / travel)) : 1
+        el.style.setProperty('--s', s.toFixed(4))
+        const active = Math.min(steps.length - 1, Math.floor(s * steps.length))
+        steps.forEach((st, i) => st.classList.toggle('is-active', i === active))
+        el.dataset.step = String(active)
+      })
+    })
+
     // Stacked work cards shrink slightly as the next card covers them.
     const stack = Array.from(document.querySelectorAll<HTMLElement>('[data-stack-card]'))
     if (stack.length > 1) {
@@ -120,7 +143,8 @@ function initScrollFx() {
   } else {
     // With reduced motion, everything is shown in its final state.
     document.querySelectorAll<HTMLElement>('[data-scrub] .w').forEach((w) => w.classList.add('is-lit'))
-    document.querySelectorAll<HTMLElement>('[data-progress]').forEach((el) => el.style.setProperty('--p', '1'))
+    document.querySelectorAll<HTMLElement>('[data-progress], [data-scroll3d]').forEach((el) => el.style.setProperty('--p', '1'))
+    document.querySelectorAll<HTMLElement>('[data-scene]').forEach((el) => el.style.setProperty('--s', '1'))
   }
 
   onScroll()
@@ -257,7 +281,7 @@ function init() {
   initMenu()
   initTomorrow()
   cleanups.push(
-    ...[initCompare(), initWorkFilter(), initForms(), initDotField(), initScramble(), initSpotlight(), initMagnetic()].filter(
+    ...[initCompare(), initWorkFilter(), initForms(), initDotField(), initScramble(), initSpotlight(), initMagnetic(), initTilt()].filter(
       (fn): fn is () => void => !!fn,
     ),
   )

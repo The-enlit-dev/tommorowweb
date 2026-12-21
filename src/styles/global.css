@@ -784,3 +784,70 @@ main:focus {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── 3D & hover motion ────────────────────────────────────────────────────────
+   data-tilt: pointer-driven 3D tilt with glare (see initTilt).
+   data-scroll3d: tips up into place as it scrolls in (--p 0 → 1).
+   Everything is static with prefers-reduced-motion. */
+[data-tilt] {
+  --rx: 0deg;
+  --ry: 0deg;
+  transform: perspective(1100px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-out);
+  will-change: transform;
+}
+[data-tilt].is-tilting {
+  transition: transform 0.12s linear;
+}
+[data-tilt]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgb(255 255 255 / 0.16), transparent 45%);
+  opacity: 0;
+  transition: opacity 0.4s;
+  pointer-events: none;
+  z-index: 3;
+}
+[data-tilt].is-tilting::after {
+  opacity: 1;
+}
+[data-tilt] .lift {
+  transform: translateZ(40px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .js [data-scroll3d] {
+    --p: 0;
+    transform: perspective(1400px) translateY(calc((1 - var(--p)) * 90px)) rotateX(calc((1 - var(--p)) * 28deg)) scale(calc(0.92 + var(--p) * 0.08));
+    transform-origin: 50% 100%;
+    opacity: calc(0.15 + var(--p) * 0.85);
+    will-change: transform, opacity;
+  }
+  .js [data-scroll3d='left'] {
+    transform: perspective(1400px) translateX(calc((1 - var(--p)) * -60px)) rotateY(calc((1 - var(--p)) * 22deg));
+    transform-origin: 0 50%;
+  }
+  .js [data-scroll3d='right'] {
+    transform: perspective(1400px) translateX(calc((1 - var(--p)) * 60px)) rotateY(calc((1 - var(--p)) * -22deg));
+    transform-origin: 100% 50%;
+  }
+
+  /* Text links: underline grows from the left. */
+  .link-arrow,
+  .prose a,
+  .footer-grid a {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.45s var(--ease-out);
+  }
+  .link-arrow:hover,
+  .prose a:hover,
+  .footer-grid a:hover {
+    background-size: 100% 1px;
+  }
+}

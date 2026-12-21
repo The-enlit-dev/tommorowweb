@@ -21,7 +21,12 @@ ecommerce and bookings on its Core plan (about US$29/month) and marketing on its
 | Dropshipping (Modalyst) | Printify, using the brand's own account |
 | SEO basics: titles, meta, sitemap, robots, Search Console | Built into every page, plus the GSC verification file |
 
-## Worth building next (₹0)
+## Built in December 2026 (₹0)
+
+Items 1–8, 10, 11 and 12 below are built (portal + `tw.js` site kit + M8 migration). Site search and
+multilingual pages (8–9) apply to client sites and are left for each project.
+
+## The list
 
 Ranked by how useful they are to the clients we target (restaurants, salons, tutors, clothing brands).
 

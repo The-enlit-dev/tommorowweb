@@ -19,3 +19,9 @@
     X-Frame-Options = "DENY"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), interest-cohort=()"
+
+# Tomorrow Web is a portfolio project: the old pricing page now points to the free demo generator.
+[[redirects]]
+  from = "/pricing/"
+  to = "/demo/"
+  status = 301

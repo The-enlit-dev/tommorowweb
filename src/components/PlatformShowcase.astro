@@ -1,0 +1,358 @@
+---
+/**
+ * Scroll-driven 3D scene: three screens of the Tomorrow Web platform float in space and
+ * turn as you scroll through the section; the text on the left steps through them.
+ * Screens are drawn in HTML/CSS (illustrations with sample numbers, not screenshots).
+ * With reduced motion the screens sit side by side, flat.
+ */
+import Icon from './Icon.astro'
+import SectionHead from './SectionHead.astro'
+
+interface Props {
+  num?: string
+}
+const { num = '04' } = Astro.props
+const steps = [
+  { k: 'Dashboard', t: 'One screen for the owner', d: 'Today’s sales, open orders, booking requests, new messages and reviews — each tile one tap from the work.' },
+  { k: 'Booking', t: 'Customers book themselves', d: 'Services, free time slots and a confirm button. No double bookings, no back-and-forth on WhatsApp.' },
+  { k: 'Analytics', t: 'Know what’s working', d: 'Cookie-free visitor stats — top pages and where people came from — visible only to the owner.' },
+]
+---
+
+<section class="section dark showcase" aria-labelledby="showcase-title">
+  <div class="wrap">
+    <SectionHead num={num} label="The platform" id="showcase-title" intro="Every site can plug into a dashboard I built from scratch: orders and receipts, staff accounts, booking, forms, reviews, reservations, events, loyalty and a CRM.">
+      <span class="line"><span>More than </span></span>
+      <span class="line" style="--l:1"><span>a website. </span></span>
+    </SectionHead>
+  </div>
+  <div class="scene" data-scene>
+    <div class="scene-sticky">
+      <div class="wrap scene-grid">
+        <ol class="scene-steps">
+          {
+            steps.map((s, i) => (
+              <li data-scene-step class={i === 0 ? 'is-active' : ''}>
+                <span class="mono scene-k">0{i + 1} · {s.k}</span>
+                <h3>{s.t}</h3>
+                <p>{s.d}</p>
+              </li>
+            ))
+          }
+          <li class="scene-cta">
+            <a href="/features/" class="link-arrow">Everything in the platform <Icon name="arrow-right" size={18} /></a>
+          </li>
+        </ol>
+        <div class="stage" aria-hidden="true">
+          <div class="screens">
+            <div class="screen s1">
+              <div class="bar"><i></i><i></i><i></i><span>Dashboard</span></div>
+              <div class="body">
+                <p class="hi">Good evening, Priya</p>
+                <div class="tiles">
+                  <div><b>₹18,420</b><small>Sales today</small></div>
+                  <div class="warn"><b>3</b><small>Open orders</small></div>
+                  <div class="warn"><b>2</b><small>Booking requests</small></div>
+                  <div><b>4.8★</b><small>Rating</small></div>
+                </div>
+                <div class="bars">{[42, 58, 35, 71, 64, 88, 76].map((h) => <span style={`--h:${h}%`} />)}</div>
+              </div>
+            </div>
+            <div class="screen s2">
+              <div class="bar"><i></i><i></i><i></i><span>Book online</span></div>
+              <div class="body">
+                <p class="lbl">Service</p>
+                <div class="pill">Haircut &amp; styling · 45 min · ₹600</div>
+                <p class="lbl">Time</p>
+                <div class="slots"><span>10:00</span><span>10:30</span><span class="on">11:00</span><span>11:30</span><span>12:00</span><span>14:00</span></div>
+                <div class="go">Request booking</div>
+              </div>
+            </div>
+            <div class="screen s3">
+              <div class="bar"><i></i><i></i><i></i><span>Analytics</span></div>
+              <div class="body">
+                <div class="tiles two"><div><b>1,284</b><small>Visitors</small></div><div><b>68%</b><small>On phones</small></div></div>
+                <ul class="list">
+                  <li><span style="--w:100%"></span>Google<b>512</b></li>
+                  <li><span style="--w:64%"></span>Instagram<b>328</b></li>
+                  <li><span style="--w:38%"></span>Direct<b>196</b></li>
+                  <li><span style="--w:22%"></span>WhatsApp<b>112</b></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <p class="mono stage-note">Illustration · sample numbers</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .showcase {
+    padding-bottom: 0;
+  }
+  .scene {
+    --s: 0;
+    position: relative;
+    height: 300vh;
+  }
+  .scene-sticky {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+  }
+  .scene-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: clamp(1.5rem, 4vw, 4rem);
+    align-items: center;
+    width: 100%;
+  }
+  .scene-steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.25rem;
+  }
+  .scene-steps li {
+    padding-left: 1.1rem;
+    border-left: 2px solid var(--line-night, rgb(255 255 255 / 0.12));
+    opacity: 0.35;
+    transition: opacity 0.5s var(--ease-out), border-color 0.5s;
+  }
+  .scene-steps li.is-active {
+    opacity: 1;
+    border-color: var(--ink);
+  }
+  .scene-steps h3 {
+    font-size: clamp(1.2rem, 2vw, 1.6rem);
+    margin: 0.3rem 0;
+  }
+  .scene-steps p {
+    margin: 0;
+    color: var(--ink-2);
+    max-width: 40ch;
+  }
+  .scene-k {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+  }
+  .scene-steps .scene-cta {
+    border: 0;
+    opacity: 1;
+    padding-left: 0;
+  }
+  .stage {
+    position: relative;
+    height: min(70vh, 560px);
+    perspective: 1600px;
+  }
+  .screens {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(18deg - var(--s) * 10deg)) rotateY(calc(-28deg + var(--s) * 40deg)) rotateZ(calc(4deg - var(--s) * 4deg));
+  }
+  .screen {
+    position: absolute;
+    width: min(78%, 420px);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 16px;
+    background: linear-gradient(160deg, #161616, #0a0a0a);
+    box-shadow: 0 40px 80px -30px rgb(0 0 0 / 0.9), inset 0 1px 0 rgb(255 255 255 / 0.08);
+    color: var(--ink);
+    font-size: 0.8rem;
+    overflow: hidden;
+    backface-visibility: hidden;
+  }
+  /* Each screen moves forward (translateZ) when its step is active. */
+  .s1 {
+    left: 0;
+    top: 4%;
+    transform: translateZ(calc(160px - var(--s) * 260px)) translateY(calc(var(--s) * -30px));
+  }
+  .s2 {
+    left: 22%;
+    top: 22%;
+    transform: translateZ(calc(-80px + min(var(--s) * 2, 1.2) * 200px - max(var(--s) - 0.66, 0) * 300px));
+  }
+  .s3 {
+    left: 40%;
+    top: 40%;
+    transform: translateZ(calc(-220px + var(--s) * 400px));
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.55rem 0.8rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    font-family: var(--f-mono);
+    font-size: 0.65rem;
+    color: var(--ink-3);
+  }
+  .bar i {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 0.18);
+  }
+  .bar span {
+    margin-left: 0.4rem;
+  }
+  .body {
+    padding: 0.9rem;
+    display: grid;
+    gap: 0.6rem;
+  }
+  .hi {
+    margin: 0;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+  .tiles div {
+    padding: 0.55rem 0.6rem;
+    border: 1px solid rgb(255 255 255 / 0.1);
+    border-radius: 10px;
+    display: grid;
+  }
+  .tiles .warn {
+    border-color: rgb(240 210 107 / 0.5);
+  }
+  .tiles b {
+    font-size: 1.05rem;
+  }
+  .tiles small,
+  .lbl {
+    font-family: var(--f-mono);
+    font-size: 0.6rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-3);
+    margin: 0;
+  }
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.35rem;
+    height: 70px;
+  }
+  .bars span {
+    flex: 1;
+    height: var(--h);
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(to top, rgb(255 255 255 / 0.15), rgb(255 255 255 / 0.55));
+  }
+  .pill,
+  .go {
+    padding: 0.55rem 0.7rem;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 10px;
+  }
+  .slots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+  .slots span {
+    padding: 0.3rem 0.5rem;
+    border: 1px solid rgb(255 255 255 / 0.14);
+    border-radius: 7px;
+    font-variant-numeric: tabular-nums;
+  }
+  .slots .on,
+  .go {
+    background: var(--ink);
+    color: var(--paper);
+    text-align: center;
+    font-weight: 700;
+  }
+  .list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.3rem;
+  }
+  .list li {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    padding: 0.35rem 0.5rem;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .list li span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: var(--w);
+    background: rgb(255 255 255 / 0.08);
+  }
+  .stage-note {
+    position: absolute;
+    right: 0;
+    bottom: -0.5rem;
+    margin: 0;
+    font-size: 0.62rem;
+    color: var(--ink-3);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  @media (max-width: 900px) {
+    .scene {
+      height: auto;
+    }
+    .scene-sticky {
+      position: static;
+      height: auto;
+      padding: 2rem 0 4rem;
+    }
+    .scene-grid {
+      grid-template-columns: 1fr;
+    }
+    .scene-steps li {
+      opacity: 1;
+    }
+    .stage {
+      height: 420px;
+    }
+    .screens {
+      transform: rotateX(14deg) rotateY(-18deg);
+    }
+    .s1 { transform: translateZ(60px); }
+    .s2 { transform: translateZ(0); }
+    .s3 { transform: translateZ(-60px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .scene {
+      height: auto;
+    }
+    .scene-sticky {
+      position: static;
+      height: auto;
+      padding: 2rem 0 4rem;
+    }
+    .scene-steps li {
+      opacity: 1;
+    }
+    .screens,
+    .s1,
+    .s2,
+    .s3 {
+      transform: none;
+    }
+  }
+</style>

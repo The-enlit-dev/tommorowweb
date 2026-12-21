@@ -92,13 +92,13 @@ const wa = business.whatsapp.replace(/\D/g, '')
     </fieldset>
 
     <fieldset class="choices" aria-describedby="hint-budget err-budget">
-      <legend>Budget range <span class="req" aria-hidden="true">*</span></legend>
-      <p class="hint" id="hint-budget">A rough range helps us suggest what fits. You’ll get a fixed quote before anything starts.</p>
+      <legend>What are you after? <span class="req" aria-hidden="true">*</span></legend>
+      <p class="hint" id="hint-budget">This is a portfolio project, so there’s nothing to pay — just tell me what would help.</p>
       <div class="chips">
         {
           budgets.map((b, i) => (
             <label class="choice">
-              <input type="radio" name="budget" value={b} required={i === 0} data-label="A budget range" data-wa="Budget" />
+              <input type="radio" name="budget" value={b} required={i === 0} data-label="What you’re after" data-wa="Looking for" />
               <span>{b}</span>
             </label>
           ))

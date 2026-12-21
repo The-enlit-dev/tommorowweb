@@ -17,7 +17,7 @@ export const business = {
   /** Used in <title> tags and social previews. */
   tagline: 'Today’s business. Tomorrow’s website.',
   description:
-    'Tomorrow Web is an independent web design and development studio. We design and build fast, clear websites for businesses, restaurants and cafés, and independent professionals — and look after them after launch.',
+    'Tomorrow Web is a portfolio project by Attharva Agarwal: a web studio concept and a full business platform — websites, an owner dashboard, booking, POS, CRM and online store — designed and built from scratch.',
   email: 'attharva.agarwal20@gmail.com', // TODO: swap for a studio address (e.g. hello@yourdomain) when you have one.
   /**
    * WhatsApp number in international format, digits only — country code first,
@@ -60,8 +60,7 @@ export function whatsappDisplay() {
 
 export const nav = [
   { label: 'Work', href: '/work/' },
-  { label: 'Services', href: '/services/' },
-  { label: 'Pricing', href: '/pricing/' },
+  { label: 'Platform', href: '/features/' },
   { label: 'Process', href: '/process/' },
   { label: 'About', href: '/about/' },
 ]
@@ -243,7 +242,7 @@ export const processSteps = [
     title: 'Care',
     summary: 'Updates, fixes and improvements after launch — whenever you need them.',
     detail:
-      'Businesses change, and websites should keep up. Once your site is delivered, additional changes are ₹400 each — just send us what you need.',
+      'Businesses change, and websites should keep up. After launch, changes are requested and tracked in the client dashboard — just send what you need.',
     youGet: 'A website that stays current',
     yourPart: 'Send us what’s changed',
   },
@@ -253,16 +252,16 @@ export const processSteps = [
 
 export const faqs = [
   {
-    q: 'How much does a website cost?',
-    a: 'Most websites we build cost between ₹2,000 and ₹15,000, depending on the number of pages, the content and the features you need. Larger projects can cost more. Share your budget in the enquiry form and we’ll send a written quote before any work begins.',
+    q: 'Is Tomorrow Web a real company?',
+    a: 'It’s my portfolio project. I designed and built everything you see — this website, the client dashboard, booking, POS, CRM and store — to show what I can make. The work is real and it runs on real infrastructure.',
   },
   {
-    q: 'How do I pay?',
-    a: 'We accept payment by UPI only.',
+    q: 'Is the demo website really free?',
+    a: 'Yes. Use the free demo generator to preview a site for your business in seconds and download it as an HTML file. If you’d like me to turn it into a proper website, send it over — I take on a few projects to grow my portfolio.',
   },
   {
-    q: 'What if I want changes after my website is finished?',
-    a: 'Additional changes after your website is delivered cost ₹400 each. Send us what you’d like changed and we’ll confirm before making it.',
+    q: 'What’s in the platform?',
+    a: 'An owner dashboard with cookie-free analytics, staff accounts, orders and receipts, a POS, online booking, forms with an inbox, reviews, table reservations, events, loyalty points and a CRM. See the Platform page for the full list.',
   },
   {
     q: 'How long does it take?',
@@ -286,7 +285,7 @@ export const faqs = [
   },
   {
     q: 'Do you help after launch?',
-    a: 'Yes. We handle content updates, new pages, fixes and performance work after launch. Changes after delivery are ₹400 each.',
+    a: 'Yes. Content updates, new pages, fixes and performance work are requested and tracked in the client dashboard.',
   },
   {
     q: 'Do we need to meet in person?',
@@ -308,13 +307,13 @@ export const websiteTypes = [
 ]
 
 /** Budget ranges shown on the enquiry form. Edit freely — they're just options. */
-export const budgets = ['₹2,000 – ₹5,000', '₹5,000 – ₹10,000', '₹10,000 – ₹15,000', 'Above ₹15,000', 'Not sure yet']
+export const budgets = ['A free demo website', 'Feedback on my current site', 'A collaboration', 'Just saying hello']
 
 export const contactMethods = ['Email', 'WhatsApp', 'Phone call']
 
 /* ── Pricing ──────────────────────────────────────────────────────────────── */
 
-/** Shown on /pricing/, the home page and in the FAQs. Amounts are in rupees. */
+/** Used inside the client portal (change-request quotes). Not shown on the public site. */
 export const pricing = {
   from: '2,000',
   upTo: '15,000',

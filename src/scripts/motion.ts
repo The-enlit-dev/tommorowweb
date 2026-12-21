@@ -237,3 +237,41 @@ export function initMagnetic() {
   })
   return () => handlers.forEach((fn) => fn())
 }
+
+/* ── 3D tilt ──────────────────────────────────────────────────────────────────
+   Cards marked data-tilt rotate towards the pointer in 3D, with a soft glare
+   that follows it. data-tilt="12" sets the maximum angle (degrees). */
+export function initTilt() {
+  if (!finePointer() || reduced()) return
+  const els = Array.from(document.querySelectorAll<HTMLElement>('[data-tilt]'))
+  const handlers = els.map((el) => {
+    const max = Number(el.dataset.tilt) || 8
+    let raf = 0
+    const move = (e: PointerEvent) => {
+      cancelAnimationFrame(raf)
+      raf = requestAnimationFrame(() => {
+        const r = el.getBoundingClientRect()
+        const x = (e.clientX - r.left) / r.width
+        const y = (e.clientY - r.top) / r.height
+        el.style.setProperty('--rx', `${((0.5 - y) * max * 2).toFixed(2)}deg`)
+        el.style.setProperty('--ry', `${((x - 0.5) * max * 2).toFixed(2)}deg`)
+        el.style.setProperty('--gx', `${(x * 100).toFixed(1)}%`)
+        el.style.setProperty('--gy', `${(y * 100).toFixed(1)}%`)
+        el.classList.add('is-tilting')
+      })
+    }
+    const leave = () => {
+      cancelAnimationFrame(raf)
+      el.classList.remove('is-tilting')
+      el.style.setProperty('--rx', '0deg')
+      el.style.setProperty('--ry', '0deg')
+    }
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerleave', leave)
+    return () => {
+      el.removeEventListener('pointermove', move)
+      el.removeEventListener('pointerleave', leave)
+    }
+  })
+  return () => handlers.forEach((fn) => fn())
+}

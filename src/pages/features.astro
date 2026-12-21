@@ -2,14 +2,13 @@
 import Base from '../layouts/Base.astro'
 import PageHero from '../components/PageHero.astro'
 import CtaBand from '../components/CtaBand.astro'
-import { pricing } from '../config/site'
 import { featureGroups, thirdPartyCosts, type FeatureStatus } from '../config/features'
 
 const label: Record<FeatureStatus, string> = { available: 'Available', optional: 'Optional', building: 'Coming soon' }
 ---
 
-<Base title="Features" description="What a business gets: an owner dashboard with analytics, staff accounts, online booking, forms, reviews, reservations, events, loyalty, a CRM, POS and an online store.">
-  <PageHero label="Features" lines={['More than', 'a website.']} accent={1} intro="Every site we build comes with a private client login. Add business tools only if you need them — here is exactly what exists today." />
+<Base title="Platform" description="What a business gets: an owner dashboard with analytics, staff accounts, online booking, forms, reviews, reservations, events, loyalty, a CRM, POS and an online store.">
+  <PageHero label="The platform" lines={['More than', 'a website.']} accent={1} intro="A business dashboard I designed and built from scratch — Astro, Preact and Supabase with row-level security on every table. Here is exactly what exists today." />
 
   {
     featureGroups.map((g) => (
@@ -19,7 +18,7 @@ const label: Record<FeatureStatus, string> = { available: 'Available', optional:
           <p class="fgroup-intro">{g.intro}</p>
           <ul class="fgrid">
             {g.items.map((f) => (
-              <li class="fcard" data-reveal="up">
+              <li class="fcard" data-scroll3d data-tilt="6" data-spotlight>
                 <span class:list={['fbadge mono', `is-${f.status}`]}>{label[f.status]}</span>
                 <h3>{f.name}</h3>
                 <p>{f.description}</p>
@@ -34,24 +33,24 @@ const label: Record<FeatureStatus, string> = { available: 'Available', optional:
 
   <section class="fgroup">
     <div class="wrap">
-      <h2 class="fgroup-title">What it costs</h2>
+      <h2 class="fgroup-title">How it’s built</h2>
       <div class="costs">
         <div class="cost-col">
-          <h3>Paid to Tomorrow Web</h3>
+          <h3>Runs at ₹0</h3>
           <ul>
-            <li>Website: from ₹{pricing.from} to ₹{pricing.upTo}+, quoted in writing before we start.</li>
-            <li>Changes after delivery: ₹{pricing.changeFee} each, approved by you in the portal first.</li>
-            <li>Business tools (POS, store and so on): quoted per project.</li>
-            <li>Payment by {pricing.payment}.</li>
+            <li>Static Astro site on Netlify; the dashboard is a set of small Preact islands.</li>
+            <li>Supabase Postgres with row-level security on every table, tested with 320+ automated security checks.</li>
+            <li>Website widgets call database functions directly — origin checks, honeypots and rate limits, no servers to pay for.</li>
+            <li>Cookie-free analytics and AI answers that fall back to FAQs, so nothing breaks when a free tier runs out.</li>
           </ul>
         </div>
         <div class="cost-col">
-          <h3>Paid to other companies — only if you use them</h3>
+          <h3>Optional third-party services</h3>
           <table class="ctable">
             <thead><tr><th>Service</th><th>When</th><th>Cost</th></tr></thead>
             <tbody>{thirdPartyCosts.map((c) => <tr><td>{c.service}</td><td>{c.when}</td><td>{c.cost}</td></tr>)}</tbody>
           </table>
-          <p class="fnote">We never add these to our invoice, and nothing that costs money is switched on without your say-so.</p>
+          <p class="fnote">Everything that could cost money is off by default and switched on per business only on request.</p>
         </div>
       </div>
     </div>
@@ -64,7 +63,8 @@ const label: Record<FeatureStatus, string> = { available: 'Available', optional:
   .fgroup-title { font-size: clamp(1.9rem, 3.4vw, 3rem); font-weight: 800; line-height: 1; }
   .fgroup-intro { max-width: 52ch; margin: 0.8rem 0 2rem; color: var(--ink-2); }
   .fgrid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); padding: 0; margin: 0; list-style: none; }
-  .fcard { display: grid; align-content: start; gap: 0.5rem; padding: 1.25rem; border: 1px solid var(--line-night); border-radius: 1.1rem; }
+  .fcard { position: relative; display: grid; align-content: start; gap: 0.5rem; padding: 1.25rem; border: 1px solid var(--line-night); border-radius: 1.1rem; background: radial-gradient(400px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.06), transparent 60%); transition: border-color 0.3s; }
+  .fcard:hover { border-color: rgb(255 255 255 / 0.3); }
   .fcard h3 { font-family: var(--f-body); font-size: 1.15rem; font-weight: 650; }
   .fcard p { color: var(--ink-2); }
   .fbadge { width: fit-content; padding: 0.2rem 0.55rem; border: 1px solid var(--line-night); border-radius: 99px; font-size: 0.7rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }

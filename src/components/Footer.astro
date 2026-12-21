@@ -24,7 +24,6 @@ const socials = Object.entries(business.social).filter(([, url]) => url)
         <ul>
           <li><a href="/">Home</a></li>
           {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
-          <li><a href="/features/">Features</a></li>
           <li><a href="/contact/">Contact</a></li>
         </ul>
       </nav>
@@ -75,7 +74,7 @@ const socials = Object.entries(business.social).filter(([, url]) => url)
     <div class="footer-base mono">
       <span>© {year} {business.name}</span>
       <span class="footer-day" data-tomorrow>See you tomorrow.</span>
-      <span>Payments by UPI</span>
+      <span>A portfolio project by {business.founder.name}</span>
       <a href="/privacy/">Privacy</a>
       <a href="/portal/login/" data-astro-reload>Client login</a>
     </div>

@@ -3,17 +3,19 @@
 Everything below is either an account decision or a dashboard click that only the owner can make.
 Nothing here costs money unless marked **(costs money)**.
 
-## 1. Apply the database changes (required for M3–M7)
+## 1. Apply the database changes (required for the growth tools)
 
-Supabase → project **tomorrow-web** → **SQL Editor** → paste `supabase/pending/APPLY_ALL.sql` →
-**Run**. It is one transaction (all or nothing) and was tested on a copy of the live schema.
-It creates the Lead Finder, CRM, POS/orders, kitchen/appointments and store tables, and deletes
-two orphaned test keys from Vault. It does not touch existing data.
+M3–M7 were applied on 15 Nov 2026. The **M8 growth tools** are waiting:
 
-Then tell Claude, which will: deploy the `leads`, `store-checkout`, `razorpay-webhook`, `printify`
-and `printify-webhook` functions; run the live API and browser tests (`npm run test:api`,
-`npm run test:e2e`); move the pending files into `supabase/migrations/`; switch the
-`/features/` statuses to “Available”; and remove the QA test data (`scripts/cleanup-qa.sql`).
+Supabase → project **tomorrow-web** → **SQL Editor** → New query → paste all of
+`supabase/pending/APPLY_ALL.sql` → **Run**. It is one transaction (all or nothing), tested on a copy
+of the live schema, and only adds things: visitor analytics, online booking, forms + inbox,
+reviews, table reservations, events + RSVP, loyalty points, the CRM timeline and the owner
+dashboard. No existing data is changed or deleted. It ends with a “migrations applied” row.
+
+Until it runs, the new portal pages show an error and the dashboard shows quick links only.
+Afterwards, switch the new modules on per business in admin → Clients → (business) → Modules
+(the presets for new businesses already include them).
 
 ## 2. Supabase dashboard
 

@@ -8,8 +8,8 @@ interface Props {
   text?: string
 }
 const {
-  title = 'Let’s build your tomorrow.',
-  text = 'Tell us what you have in mind, or book a 20-minute call. We’ll reply personally with honest advice, ideas and a clear next step — no obligation.',
+  title = 'See your business, tomorrow.',
+  text = 'Generate a free demo website for your business in seconds, explore the platform, or say hello. Tomorrow Web is my portfolio project — there’s nothing to buy.',
 } = Astro.props
 const wa = whatsappLink()
 const words = title.split(' ')
@@ -22,7 +22,7 @@ const marquee = ['Business websites', 'Restaurants & cafés', 'Portfolios', 'Lan
     <Orb class="cta-orb" />
   </div>
   <div class="wrap cta-inner">
-    <p class="eyebrow mono" data-reveal data-scramble>Start a project</p>
+    <p class="eyebrow mono" data-reveal data-scramble>Free demo</p>
     <h2 id="cta-title" class="cta-title" data-lines>
       <span class="line"><span>{words.join(' ')} </span></span>
       <span class="line" style="--l:1"><span class="chrome">{last}</span></span>
@@ -30,8 +30,8 @@ const marquee = ['Business websites', 'Restaurants & cafés', 'Portfolios', 'Lan
     <div class="cta-foot">
       <p class="lead" data-reveal>{text}</p>
       <div class="cta-actions" data-reveal style="--d:.1s">
-        <a href="/contact/" class="btn btn-sun" data-magnetic>Start a project <Icon name="arrow-right" size={18} /></a>
-        <a href="/book/" class="btn btn-ghost-light" data-magnetic>Book a 20-min call</a>
+        <a href="/demo/" class="btn btn-sun" data-magnetic>Get a free demo website <Icon name="arrow-right" size={18} /></a>
+        <a href="/features/" class="btn btn-ghost-light" data-magnetic>Explore the platform</a>
         {
           wa ? (
             <a href={wa} class="btn btn-ghost-light" target="_blank" rel="noopener noreferrer">

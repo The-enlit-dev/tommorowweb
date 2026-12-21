@@ -1,0 +1,489 @@
+---
+import Base from '../layouts/Base.astro'
+import PageHero from '../components/PageHero.astro'
+import Icon from '../components/Icon.astro'
+import { KINDS, ACCENTS } from '../scripts/demo-site'
+---
+
+<Base
+  title="Free demo website"
+  description="Generate a free demo website for your business in seconds — preview it on phone and desktop, share it with a link and download it as an HTML file. No sign-up."
+>
+  <PageHero
+    label="Free demo"
+    lines={['Your website,', 'in seconds.']}
+    accent={1}
+    intro="Pick your type of business, a name and a colour. Preview it on a phone or a laptop, share the link, or download the HTML — free, no sign-up, nothing to buy."
+  />
+
+  <section class="demo" data-demo>
+    <div class="wrap demo-grid">
+      <form class="demo-panel" data-demo-form aria-label="Demo website options" onsubmit="return false">
+        <fieldset class="dg">
+          <legend>Type of business</legend>
+          <div class="kinds">
+            {
+              Object.entries(KINDS).map(([key, k], i) => (
+                <label class="kind">
+                  <input type="radio" name="kind" value={key} checked={i === 0} />
+                  <span><b aria-hidden="true">{k.emoji}</b>{k.label}</span>
+                </label>
+              ))
+            }
+          </div>
+        </fieldset>
+        <div class="row">
+          <label class="f">
+            <span>Business name</span>
+            <input name="name" value="Saffron House" maxlength="40" autocomplete="organization" />
+          </label>
+          <label class="f">
+            <span>City</span>
+            <input name="city" value="Pune" maxlength="30" />
+          </label>
+        </div>
+        <label class="f">
+          <span>Headline <small>(leave empty for a suggestion)</small></span>
+          <input name="tagline" maxlength="80" placeholder="Food worth the trip across Pune." />
+        </label>
+        <label class="f">
+          <span>Phone / WhatsApp <small>(optional)</small></span>
+          <input name="phone" type="tel" inputmode="tel" maxlength="16" placeholder="98765 43210" />
+        </label>
+        <fieldset class="dg">
+          <legend>Style</legend>
+          <div class="seg">
+            <label><input type="radio" name="style" value="bold" checked /><span>Bold</span></label>
+            <label><input type="radio" name="style" value="clean" /><span>Clean</span></label>
+            <label><input type="radio" name="style" value="warm" /><span>Warm</span></label>
+          </div>
+        </fieldset>
+        <fieldset class="dg">
+          <legend>Accent colour</legend>
+          <div class="swatches">
+            {
+              ACCENTS.map((c, i) => (
+                <label class="sw" style={`--c:${c}`}>
+                  <input type="radio" name="accent" value={c} checked={i === 0} />
+                  <span class="sr-only">{c}</span>
+                </label>
+              ))
+            }
+            <label class="sw sw-custom" title="Custom colour">
+              <input type="color" name="custom" value="#ff5a36" aria-label="Custom colour" />
+            </label>
+          </div>
+        </fieldset>
+        <fieldset class="dg">
+          <legend>Sections</legend>
+          <label class="tog"><input type="checkbox" name="booking" checked /> Online booking</label>
+          <label class="tog"><input type="checkbox" name="hours" checked /> Opening hours</label>
+          <label class="tog"><input type="checkbox" name="whatsapp" checked /> WhatsApp button</label>
+        </fieldset>
+      </form>
+
+      <div class="demo-view">
+        <div class="demo-bar">
+          <div class="seg" role="group" aria-label="Preview size">
+            <button type="button" data-device="desktop" aria-pressed="true">Desktop</button>
+            <button type="button" data-device="phone" aria-pressed="false">Phone</button>
+          </div>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn-ghost btn-sm" data-share>Copy link</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-download><Icon name="arrow-down" size={16} /> Download HTML</button>
+        </div>
+        <div class="stage">
+          <div class="device" data-device-frame data-tilt="5">
+            <div class="chrome-bar" aria-hidden="true"><i></i><i></i><i></i><span data-url>saffron-house.demo</span></div>
+            <iframe title="Preview of your demo website" sandbox="" data-preview loading="lazy"></iframe>
+          </div>
+        </div>
+        <p class="demo-status" role="status" aria-live="polite" data-status></p>
+        <div class="demo-next">
+          <div>
+            <h2>Like it?</h2>
+            <p>I can turn this into a real website for your business, with booking, reviews and a dashboard. It’s a portfolio project, so there’s nothing to pay.</p>
+          </div>
+          <a class="btn btn-ink" href="/contact/" data-request data-magnetic>Turn this into a real site <Icon name="arrow-right" size={18} /></a>
+        </div>
+      </div>
+    </div>
+  </section>
+</Base>
+
+<script>
+  import { KINDS, renderDemo, type DemoOptions } from '../scripts/demo-site'
+
+  function init() {
+    const root = document.querySelector<HTMLElement>('[data-demo]')
+    if (!root || root.dataset.ready) return
+    root.dataset.ready = '1'
+    const form = root.querySelector<HTMLFormElement>('[data-demo-form]')!
+    const frame = root.querySelector<HTMLIFrameElement>('[data-preview]')!
+    const device = root.querySelector<HTMLElement>('[data-device-frame]')!
+    const urlLabel = root.querySelector<HTMLElement>('[data-url]')!
+    const status = root.querySelector<HTMLElement>('[data-status]')!
+    const request = root.querySelector<HTMLAnchorElement>('[data-request]')!
+    const KEYS = ['kind', 'name', 'city', 'tagline', 'phone', 'style', 'accent', 'booking', 'hours', 'whatsapp'] as const
+
+    // Restore choices from a shared link.
+    const q = new URLSearchParams(location.search)
+    for (const k of KEYS) {
+      const v = q.get(k)
+      if (v == null) continue
+      const els = form.querySelectorAll<HTMLInputElement>(`[name="${k}"]`)
+      els.forEach((el) => {
+        if (el.type === 'radio') el.checked = el.value === v
+        else if (el.type === 'checkbox') el.checked = v === '1'
+        else el.value = v.slice(0, Number(el.maxLength) > 0 ? el.maxLength : 80)
+      })
+      if (k === 'accent' && !Array.from(els).some((e) => e.checked)) {
+        const custom = form.querySelector<HTMLInputElement>('[name="custom"]')!
+        if (/^#[0-9a-f]{6}$/i.test(v)) { custom.value = v; custom.dataset.on = '1' }
+      }
+    }
+
+    const read = (): DemoOptions => {
+      const f = new FormData(form)
+      const custom = form.querySelector<HTMLInputElement>('[name="custom"]')!
+      return {
+        kind: (f.get('kind') as DemoOptions['kind']) ?? 'restaurant',
+        name: String(f.get('name') ?? ''),
+        city: String(f.get('city') ?? ''),
+        tagline: String(f.get('tagline') ?? ''),
+        phone: String(f.get('phone') ?? ''),
+        style: (f.get('style') as DemoOptions['style']) ?? 'bold',
+        accent: custom.dataset.on ? custom.value : String(f.get('accent') ?? '#ff5a36'),
+        booking: f.has('booking'),
+        hours: f.has('hours'),
+        whatsapp: f.has('whatsapp'),
+      }
+    }
+    const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'your-business'
+
+    let timer = 0
+    const update = () => {
+      const o = read()
+      frame.srcdoc = renderDemo(o)
+      form.querySelector<HTMLInputElement>('[name="tagline"]')!.placeholder = KINDS[o.kind].hero(o)
+      urlLabel.textContent = `${slug(o.name)}.demo`
+      const p = new URLSearchParams()
+      p.set('kind', o.kind); p.set('name', o.name); p.set('city', o.city); p.set('style', o.style); p.set('accent', o.accent)
+      if (o.tagline) p.set('tagline', o.tagline)
+      if (o.phone) p.set('phone', o.phone)
+      p.set('booking', o.booking ? '1' : '0'); p.set('hours', o.hours ? '1' : '0'); p.set('whatsapp', o.whatsapp ? '1' : '0')
+      history.replaceState(history.state, '', `${location.pathname}?${p}`)
+      const type = o.kind === 'restaurant' || o.kind === 'cafe' ? 'restaurant' : o.kind === 'studio' ? 'portfolio' : 'business'
+      const msg = `Hi! I made a demo for ${o.name || 'my business'} (${o.kind}, ${o.style} style) and I'd like a real website like it.\n\nMy demo: ${location.origin}${location.pathname}?${p}`
+      request.href = `/contact/?want=demo&type=${type}&message=${encodeURIComponent(msg)}`
+    }
+    form.addEventListener('input', (e) => {
+      const t = e.target as HTMLInputElement
+      const custom = form.querySelector<HTMLInputElement>('[name="custom"]')!
+      if (t.name === 'custom') { custom.dataset.on = '1'; form.querySelectorAll<HTMLInputElement>('[name="accent"]').forEach((r) => (r.checked = false)) }
+      if (t.name === 'accent') delete custom.dataset.on
+      clearTimeout(timer)
+      timer = window.setTimeout(update, t.type === 'text' || t.type === 'tel' ? 180 : 0)
+    })
+
+    root.querySelectorAll<HTMLButtonElement>('[data-device]').forEach((b) =>
+      b.addEventListener('click', () => {
+        root.querySelectorAll('[data-device]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)))
+        device.classList.toggle('is-phone', b.dataset.device === 'phone')
+      }),
+    )
+    root.querySelector('[data-share]')!.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(location.href); status.textContent = 'Link copied — anyone with it sees this exact demo.' }
+      catch { status.textContent = 'Copy this page’s address to share your demo.' }
+    })
+    root.querySelector('[data-download]')!.addEventListener('click', () => {
+      const o = read()
+      const blob = new Blob([renderDemo(o)], { type: 'text/html' })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `${slug(o.name)}.html`
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000)
+      status.textContent = `Downloaded ${a.download} — open it in any browser, or host it for free on Netlify.`
+    })
+    update()
+  }
+  init()
+  document.addEventListener('astro:page-load', init)
+</script>
+
+<style>
+  .demo {
+    padding-bottom: clamp(4rem, 9vw, 7rem);
+  }
+  .demo-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+    gap: clamp(1.5rem, 3vw, 3rem);
+    align-items: start;
+  }
+  .demo-panel {
+    position: sticky;
+    top: calc(var(--header-h) + 1rem);
+    display: grid;
+    gap: 1.1rem;
+    padding: 1.25rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    background: linear-gradient(165deg, rgb(255 255 255 / 0.04), transparent 60%), var(--paper-2);
+  }
+  .dg {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5rem;
+  }
+  .dg legend,
+  .f > span {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.45rem;
+  }
+  .f {
+    display: grid;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+  .demo-panel > *,
+  .demo-view {
+    min-width: 0;
+  }
+  .f small {
+    color: var(--ink-3);
+    font-weight: 400;
+  }
+  .f input {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0.55rem 0.8rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+    background: var(--paper);
+    color: var(--ink);
+    font: inherit;
+  }
+  .f input:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 1px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  .kinds {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+  .kind span {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    font-size: 0.88rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: border-color 0.25s, background 0.25s, transform 0.25s var(--ease-out);
+  }
+  .kind span:hover {
+    border-color: var(--line-strong);
+    transform: translateY(-1px);
+  }
+  .kind input:checked + span {
+    border-color: var(--ink);
+    background: rgb(255 255 255 / 0.07);
+  }
+  .kind input,
+  .seg input,
+  .sw input[type='radio'] {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .kind input:focus-visible + span,
+  .seg input:focus-visible + span,
+  .sw:focus-within {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+  }
+  .seg {
+    display: inline-flex;
+    padding: 0.2rem;
+    border: 1px solid var(--line);
+    border-radius: 99px;
+    background: var(--paper);
+    width: fit-content;
+  }
+  .seg span,
+  .seg button {
+    display: block;
+    padding: 0.4rem 0.9rem;
+    border: 0;
+    border-radius: 99px;
+    background: none;
+    color: var(--ink-3);
+    font: 600 0.85rem var(--f-body);
+    cursor: pointer;
+  }
+  .seg input:checked + span,
+  .seg button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .sw {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--c);
+    border: 2px solid var(--line-strong);
+    cursor: pointer;
+    transition: transform 0.25s var(--ease-out);
+  }
+  .sw:hover {
+    transform: scale(1.12);
+  }
+  .sw:has(input:checked) {
+    box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--ink);
+  }
+  .sw-custom {
+    position: relative;
+    overflow: hidden;
+    background: conic-gradient(#ff5a36, #f5a623, #1fb57a, #2f7cf6, #8b5cf6, #e2487f, #ff5a36);
+  }
+  .sw-custom input {
+    position: absolute;
+    inset: -8px;
+    width: 3rem;
+    height: 3rem;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .tog {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.92rem;
+  }
+  .tog input {
+    width: 1.1rem;
+    height: 1.1rem;
+    accent-color: var(--ink);
+  }
+  .demo-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .spacer {
+    flex: 1;
+  }
+  .stage {
+    perspective: 1800px;
+  }
+  .device {
+    position: relative;
+    margin: 0 auto;
+    width: 100%;
+    border: 1px solid var(--line-strong);
+    border-radius: 1.1rem;
+    overflow: hidden;
+    background: #000;
+    box-shadow: 0 50px 100px -40px rgb(0 0 0 / 0.9), 0 0 0 1px rgb(255 255 255 / 0.03);
+    transition: width 0.6s var(--ease-out), border-radius 0.6s var(--ease-out), transform 0.6s var(--ease-out);
+  }
+  .device.is-phone {
+    width: 390px;
+    max-width: 100%;
+    border-radius: 2.2rem;
+    border-width: 8px;
+    border-color: #1c1c1c;
+  }
+  .chrome-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 0.9rem;
+    background: #161616;
+    border-bottom: 1px solid #222;
+    font: 0.72rem var(--f-mono);
+    color: var(--ink-3);
+  }
+  .chrome-bar i {
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: #333;
+  }
+  .chrome-bar span {
+    margin: 0 auto;
+    padding: 0.2rem 0.9rem;
+    border-radius: 99px;
+    background: #0c0c0c;
+  }
+  .device.is-phone .chrome-bar i {
+    display: none;
+  }
+  .device iframe {
+    display: block;
+    width: 100%;
+    height: min(72vh, 720px);
+    border: 0;
+    background: #fff;
+  }
+  .demo-status {
+    min-height: 1.4rem;
+    margin: 0.8rem 0 0;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+  }
+  .demo-next {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem 2rem;
+    margin-top: 1.5rem;
+    padding: 1.4rem 1.5rem;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+  }
+  .demo-next h2 {
+    font-size: 1.4rem;
+    margin: 0 0 0.3rem;
+  }
+  .demo-next p {
+    margin: 0;
+    color: var(--ink-2);
+    max-width: 52ch;
+  }
+  @media (max-width: 960px) {
+    .demo-grid {
+      grid-template-columns: 1fr;
+    }
+    .demo-panel {
+      position: static;
+    }
+    .device iframe {
+      height: 620px;
+    }
+  }
+</style>

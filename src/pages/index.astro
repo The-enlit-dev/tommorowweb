@@ -10,32 +10,23 @@ import ProjectCard from '../components/ProjectCard.astro'
 import Standards from '../components/Standards.astro'
 import CtaBand from '../components/CtaBand.astro'
 import Orb from '../components/Orb.astro'
-import { business, services, processSteps, pricing } from '../config/site'
+import PlatformShowcase from '../components/PlatformShowcase.astro'
+import { business, services, processSteps } from '../config/site'
 
 const work = (await getCollection('work', ({ data }) => !data.draft && data.featured)).sort((a, b) => a.data.order - b.data.order)
 const site = Astro.site!.href.replace(/\/$/, '')
 
 const jsonLd = [
   {
-    '@type': 'ProfessionalService',
+    '@type': 'CreativeWork',
     '@id': `${site}/#studio`,
     name: business.name,
     description: business.description,
     url: `${site}/`,
     logo: `${site}/apple-touch-icon.png`,
     image: `${site}/og.png`,
-    ...(business.email ? { email: business.email } : {}),
-    ...(business.whatsapp ? { telephone: `+${business.whatsapp}` } : {}),
-    ...(business.location ? { address: business.location } : {}),
-    founder: { '@type': 'Person', name: business.founder.name },
-    priceRange: `₹${pricing.from} – ₹${pricing.upTo}+`,
-    paymentAccepted: pricing.payment,
-    knowsAbout: ['Web design', 'Web development', 'Website redesign', 'Landing pages', 'Website maintenance'],
-    hasOfferCatalog: {
-      '@type': 'OfferCatalog',
-      name: 'Website services',
-      itemListElement: services.map((s) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name: s.title, description: s.lead } })),
-    },
+    author: { '@type': 'Person', name: business.founder.name, url: business.founder.linkedin, sameAs: [business.founder.linkedin, business.founder.github] },
+    keywords: ['Web design', 'Web development', 'Astro', 'Supabase', 'Portfolio project', 'Business dashboard', 'Online booking', 'POS'],
   },
   { '@type': 'WebSite', '@id': `${site}/#website`, name: business.name, url: `${site}/`, publisher: { '@id': `${site}/#studio` } },
 ]
@@ -54,9 +45,9 @@ const ticker = services.map((s) => s.title)
     <canvas class="hero-dots" data-dotfield aria-hidden="true"></canvas>
     <div class="wrap hero-inner">
       <div class="hero-top">
-        <p class="eyebrow mono" data-scramble>Independent web studio</p>
-        <a href="/pricing/" class="mono hero-price">
-          Websites from <span class="rs">₹</span>{pricing.from} <Icon name="arrow-up-right" size={14} />
+        <p class="eyebrow mono" data-scramble>Portfolio project · web studio</p>
+        <a href="/demo/" class="mono hero-price">
+          Free demo website in seconds <Icon name="arrow-up-right" size={14} />
         </a>
       </div>
 
@@ -67,12 +58,12 @@ const ticker = services.map((s) => s.title)
 
       <div class="hero-foot">
         <p class="lead hero-lead">
-          We design and build fast, clear websites for businesses, restaurants & cafés and independent professionals — and look
-          after them once they’re live.
+          Fast, clear websites for businesses, restaurants & cafés and independent professionals — plus the dashboard that runs
+          them. A portfolio project, designed and built from scratch<span class="hero-by"> by {business.founder.name}</span>.
         </p>
         <div class="hero-actions">
-          <a href="/contact/" class="btn btn-ink" data-magnetic>Start a project <Icon name="arrow-right" size={18} /></a>
-          <a href="/book/" class="btn btn-ghost" data-magnetic>Book a 20-min call</a>
+          <a href="/demo/" class="btn btn-ink" data-magnetic>Get a free demo website <Icon name="arrow-right" size={18} /></a>
+          <a href="/features/" class="btn btn-ghost" data-magnetic>Explore the platform</a>
         </div>
       </div>
     </div>
@@ -148,10 +139,12 @@ const ticker = services.map((s) => s.title)
     </div>
   </section>
 
+  <PlatformShowcase num="04" />
+
   <!-- ── Work ─────────────────────────────────────────────────────────── -->
   <section class="section work-home" aria-labelledby="work-title">
     <div class="wrap">
-      <SectionHead num="04" label="Selected work" id="work-title" intro="Real projects only — no stock mock-ups or invented clients. Each one has a case study explaining what we built and why.">
+      <SectionHead num="05" label="Selected work" id="work-title" intro="Real projects only — no stock mock-ups or invented clients. Each one has a case study explaining what we built and why.">
         <span class="line"><span>Recent </span></span>
         <span class="line" style="--l:1"><span>work. </span></span>
       </SectionHead>
@@ -164,26 +157,25 @@ const ticker = services.map((s) => s.title)
     </div>
   </section>
 
-  <Standards num="05" />
+  <Standards num="06" />
 
-  <!-- ── Pricing teaser ───────────────────────────────────────────────── -->
+  <!-- ── Free demo teaser ─────────────────────────────────────────────── -->
   <section class="section-tight price-home" aria-labelledby="price-home-title">
     <div class="wrap">
-      <div class="ph-card" data-reveal="scale" data-spotlight>
+      <div class="ph-card" data-reveal="scale" data-spotlight data-tilt="4">
         <div class="ph-copy">
-          <p class="eyebrow mono" data-scramble>Pricing</p>
+          <p class="eyebrow mono" data-scramble>Free demo</p>
           <h2 id="price-home-title" class="ph-title">
-            Websites from <span class="chrome"><span class="rs">₹</span>{pricing.from}</span>
+            Your website, <span class="chrome">in seconds.</span>
           </h2>
           <p class="ph-text">
-            Most projects fall between <span class="rs">₹</span>{pricing.from} and <span class="rs">₹</span>{pricing.upTo}; bigger ones can
-            cost more. Written quote first, payment by {pricing.payment}, and changes after delivery are
-            <span class="rs">₹</span>{pricing.changeFee} each.
+            Pick your type of business, a name and a colour. The generator builds a demo site you can preview on a phone and desktop,
+            share with a link and download as an HTML file — free, no sign-up.
           </p>
         </div>
         <div class="ph-actions">
-          <a href="/pricing/" class="btn btn-ink" data-magnetic>See pricing <Icon name="arrow-right" size={18} /></a>
-          <a href="/book/" class="btn btn-ghost" data-magnetic>Book a 20-min call</a>
+          <a href="/demo/" class="btn btn-ink" data-magnetic>Make my demo <Icon name="arrow-right" size={18} /></a>
+          <a href="/contact/" class="btn btn-ghost" data-magnetic>Say hello</a>
         </div>
       </div>
     </div>
@@ -192,7 +184,7 @@ const ticker = services.map((s) => s.title)
   <!-- ── Process teaser ───────────────────────────────────────────────── -->
   <section class="section process-home" aria-labelledby="process-title">
     <div class="wrap">
-      <SectionHead num="06" label="Process" id="process-title" intro="A clear process with fixed quotes, live previews and plain English at every step.">
+      <SectionHead num="07" label="Process" id="process-title" intro="A clear process with fixed quotes, live previews and plain English at every step.">
         <span class="line"><span>How a project </span></span>
         <span class="line" style="--l:1"><span>comes together. </span></span>
       </SectionHead>
@@ -291,6 +283,10 @@ const ticker = services.map((s) => s.title)
   .hero-lead {
     max-width: 46ch;
     margin: 0;
+  }
+  .hero-by {
+    font-size: 0.85em;
+    color: var(--ink-2);
   }
   .hero-actions {
     display: flex;
